@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import '../services/notification_service.dart';
 
 import '../models/recurso.dart';
 import '../services/api_client.dart';
@@ -31,8 +32,11 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
   bool _salvando = false;
   String? _erro;
 
-  XFile? _foto;
+  String? _fotoNome;
+  String? _fotoMime;
   List<int>? _fotoBytes;
+  int? _fotoTamanho;
+  double _progressoUpload = 0;
 
   bool get _edicao => widget.recurso != null;
 
@@ -86,7 +90,9 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
           decoration: const InputDecoration(labelText: 'Nome da categoria'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
               child: const Text('Adicionar')),
@@ -98,7 +104,8 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
       final nova = await _api.criarCategoria(nome);
       if (!mounted) return;
       setState(() {
-        _categorias = [..._categorias, nova]..sort((a, b) => a.nome.compareTo(b.nome));
+        _categorias = [..._categorias, nova]
+          ..sort((a, b) => a.nome.compareTo(b.nome));
         _categoriaId = nova.id;
       });
     } on ApiException catch (e) {
@@ -107,31 +114,60 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
   }
 
   Future<void> _escolherFoto() async {
-    final f = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
-    if (f == null) return;
-    final bytes = await f.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      _foto = f;
-      _fotoBytes = bytes;
-    });
-  }
+    final resultado = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg'],
+      withData: true,
+    );
 
-  String _mimePorNome(String nome) {
-    final n = nome.toLowerCase();
-    if (n.endsWith('.png')) return 'image/png';
-    if (n.endsWith('.webp')) return 'image/webp';
-    if (n.endsWith('.gif')) return 'image/gif';
-    return 'image/jpeg';
+    if (resultado == null || resultado.files.isEmpty) return;
+
+    final arquivo = resultado.files.first;
+
+    const limiteBytes = 10 * 1024 * 1024;
+
+    if (arquivo.size > limiteBytes) {
+      if (mounted) {
+        showSnack(
+          context,
+          'A imagem não pode ultrapassar 10 MB.',
+          error: true,
+        );
+      }
+      return;
+    }
+
+    if (arquivo.bytes == null) {
+      if (mounted) {
+        showSnack(
+          context,
+          'Não foi possível carregar a imagem selecionada.',
+          error: true,
+        );
+      }
+      return;
+    }
+
+    final extensao = arquivo.extension?.toLowerCase();
+
+    setState(() {
+      _fotoNome = arquivo.name;
+      _fotoBytes = arquivo.bytes!;
+      _fotoTamanho = arquivo.size;
+      _fotoMime = extensao == 'png' ? 'image/png' : 'image/jpeg';
+      _progressoUpload = 0;
+    });
   }
 
   Future<void> _salvar() async {
     if (!_form.currentState!.validate()) return;
+
     setState(() {
       _salvando = true;
       _erro = null;
+      _progressoUpload = 0;
     });
+
     try {
       await _api.salvarRecurso(
         id: widget.recurso?.id,
@@ -142,16 +178,41 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
           if (_desc.text.trim().isNotEmpty) 'descricao': _desc.text.trim(),
         },
         fotoBytes: _fotoBytes,
-        fotoNome: _foto?.name,
-        fotoMime: _foto == null ? null : _mimePorNome(_foto!.name),
+        fotoNome: _fotoNome,
+        fotoMime: _fotoMime,
+        onProgress: (enviados, total) {
+          if (!mounted || total <= 0) return;
+
+          setState(() {
+            _progressoUpload = enviados / total;
+          });
+        },
       );
+
+      if (_fotoBytes != null) {
+        await NotificationService.notificarUploadConcluido();
+      }
+
       if (!mounted) return;
-      showSnack(context, _edicao ? 'Recurso atualizado.' : 'Recurso cadastrado.');
+
+      showSnack(
+        context,
+        _edicao ? 'Recurso atualizado.' : 'Recurso cadastrado.',
+      );
+
       Navigator.pop(context, true);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _erro = e.message);
+      if (mounted) {
+        setState(() {
+          _erro = e.statusCode == 403
+              ? 'Você não tem permissão para cadastrar ou editar recursos.'
+              : e.message;
+        });
+      }
     } finally {
-      if (mounted) setState(() => _salvando = false);
+      if (mounted) {
+        setState(() => _salvando = false);
+      }
     }
   }
 
@@ -186,13 +247,16 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
                           child: DropdownButtonFormField<int>(
                             initialValue: _categoriaId,
                             decoration: const InputDecoration(
-                                labelText: 'Categoria', border: OutlineInputBorder()),
+                                labelText: 'Categoria',
+                                border: OutlineInputBorder()),
                             items: [
                               for (final c in _categorias)
-                                DropdownMenuItem(value: c.id, child: Text(c.nome)),
+                                DropdownMenuItem(
+                                    value: c.id, child: Text(c.nome)),
                             ],
                             onChanged: (v) => setState(() => _categoriaId = v),
-                            validator: (v) => v == null ? 'Selecione uma categoria' : null,
+                            validator: (v) =>
+                                v == null ? 'Selecione uma categoria' : null,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -208,7 +272,8 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
                     controller: _qtd,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                        labelText: 'Quantidade total', border: OutlineInputBorder()),
+                        labelText: 'Quantidade total',
+                        border: OutlineInputBorder()),
                     validator: Validators.inteiroNaoNegativo,
                   ),
                   const SizedBox(height: 14),
@@ -216,29 +281,62 @@ class _ResourceFormScreenState extends State<ResourceFormScreen> {
                     controller: _desc,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                        labelText: 'Descrição (opcional)', border: OutlineInputBorder()),
+                        labelText: 'Descrição (opcional)',
+                        border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 14),
-                  if (_fotoBytes != null)
+                  if (_fotoBytes != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(Uint8List.fromList(_fotoBytes!),
-                          height: 160, fit: BoxFit.cover),
+                      child: Image.memory(
+                        Uint8List.fromList(_fotoBytes!),
+                        height: 160,
+                        fit: BoxFit.cover,
+                      ),
                     ),
+                    const SizedBox(height: 8),
+                    Text('Arquivo: $_fotoNome'),
+                    Text(
+                      'Tamanho: ${(_fotoTamanho! / (1024 * 1024)).toStringAsFixed(2)} MB',
+                    ),
+                  ],
                   OutlinedButton.icon(
-                    onPressed: _escolherFoto,
+                    onPressed: _salvando ? null : _escolherFoto,
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(_foto == null ? 'Escolher foto (opcional)' : 'Trocar foto'),
+                    label: Text(
+                      _fotoNome == null
+                          ? 'Escolher imagem (opcional)'
+                          : 'Trocar imagem',
+                    ),
                   ),
+                  if (_salvando && _fotoBytes != null) ...[
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(value: _progressoUpload),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Enviando imagem: ${(_progressoUpload * 100).toStringAsFixed(0)}%',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   const SizedBox(height: 20),
-                  FilledButton(
+                  FilledButton.icon(
                     onPressed: _salvando ? null : _salvar,
-                    child: _salvando
+                    icon: _salvando
                         ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(_edicao ? 'Salvar alterações' : 'Cadastrar'),
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(Icons.save),
+                    label: Text(
+                      _salvando
+                          ? 'Salvando...'
+                          : _edicao
+                              ? 'Salvar alterações'
+                              : 'Cadastrar recurso',
+                    ),
                   ),
                 ],
               ),

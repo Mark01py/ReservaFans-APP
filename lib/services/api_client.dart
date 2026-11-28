@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 
@@ -80,6 +81,85 @@ class ApiClient {
         final streamed = await req.send();
         return http.Response.fromStream(streamed);
       });
+
+  /// Envia uma imagem com acompanhamento do progresso.
+  Future<dynamic> multipartComProgresso(
+    String path, {
+    required Map<String, String> fields,
+    required List<int> fileBytes,
+    required String fileName,
+    required String mimeType,
+    required void Function(int enviados, int total) onProgress,
+  }) async {
+    try {
+      final formData = FormData.fromMap({
+        ...fields,
+        'foto': MultipartFile.fromBytes(
+          fileBytes,
+          filename: fileName,
+        ),
+      });
+
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 20),
+          sendTimeout: const Duration(seconds: 60),
+          receiveTimeout: const Duration(seconds: 20),
+          headers: {
+            'Accept': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+          validateStatus: (_) => true,
+        ),
+      );
+
+      final response = await dio.post(
+        '${ApiConfig.baseUrl}$path',
+        data: formData,
+        onSendProgress: onProgress,
+      );
+
+      final status = response.statusCode ?? 0;
+      final data = response.data;
+
+      if (status >= 200 && status < 300) {
+        return data;
+      }
+
+      final msg = (data is Map && data['erro'] is String)
+          ? data['erro'] as String
+          : 'Erro inesperado do servidor ($status).';
+
+      if (status == 401) {
+        onUnauthorized?.call();
+      }
+
+      if (status == 403) {
+        throw ApiException(
+          'Você não tem permissão para realizar esta operação.',
+          statusCode: 403,
+        );
+      }
+
+      throw ApiException(msg, statusCode: status);
+    } on ApiException {
+      rethrow;
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw ApiException(
+          'O envio demorou para responder. Verifique a conexão e tente novamente.',
+        );
+      }
+
+      throw ApiException(
+        'Falha de conexão durante o envio da imagem. Verifique sua internet e tente novamente.',
+      );
+    } catch (_) {
+      throw ApiException('Não foi possível enviar a imagem.');
+    }
+  }
 
   Future<dynamic> _send(Future<http.Response> Function() request) async {
     http.Response res;

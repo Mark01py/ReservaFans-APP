@@ -56,15 +56,30 @@ class ReservaFansApi {
     List<int>? fotoBytes,
     String? fotoNome,
     String? fotoMime,
+    void Function(int enviados, int total)? onProgress,
   }) async {
-    await _c.multipart(
-      id == null ? 'POST' : 'PUT',
-      id == null ? '/recursos' : '/recursos/$id',
-      fields: campos,
-      fileBytes: fotoBytes,
-      fileName: fotoNome,
-      mimeType: fotoMime,
-    );
+    final method = id == null ? 'POST' : 'PUT';
+    final path = id == null ? '/recursos' : '/recursos/$id';
+
+    if (fotoBytes != null && onProgress != null) {
+      await _c.multipartComProgresso(
+        path,
+        fields: campos,
+        fileBytes: fotoBytes,
+        fileName: fotoNome ?? 'foto.jpg',
+        mimeType: fotoMime ?? 'image/jpeg',
+        onProgress: onProgress,
+      );
+    } else {
+      await _c.multipart(
+        method,
+        path,
+        fields: campos,
+        fileBytes: fotoBytes,
+        fileName: fotoNome,
+        mimeType: fotoMime,
+      );
+    }
   }
 
   Future<void> removerRecurso(int id) async {
