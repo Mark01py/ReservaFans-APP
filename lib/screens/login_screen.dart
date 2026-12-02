@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../config/api_config.dart';
 import '../services/api_client.dart';
 import '../state/auth_state.dart';
 import '../utils/validators.dart';
@@ -44,64 +43,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _configurarServidor() async {
-    final controller = TextEditingController(text: ApiConfig.baseUrl);
-    final formKey = GlobalKey<FormState>();
-    final salvou = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Servidor da API'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextFormField(
-                controller: controller,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'Endereço da API'),
-                validator: Validators.urlServidor,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Servidor de producao:\n'
-                'https://reservafans-api-production.up.railway.app/api\n\n'
-                'O endereco pode ser alterado manualmente, se necessario.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await ApiConfig.reset();
-              if (ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: const Text('Padrão'),
-          ),
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              await ApiConfig.save(controller.text);
-              if (ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: const Text('Salvar'),
-          ),
-        ],
-      ),
-    );
-    if (salvou == true && mounted) {
-      showSnack(context, 'Servidor: ${ApiConfig.baseUrl}');
-    }
-    controller.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    const azul = Color(0xFF2457A7);
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -126,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     side: const BorderSide(color: Color(0xFFE5ECF6)),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 34, 28, 22),
+                    padding: const EdgeInsets.fromLTRB(28, 34, 28, 28),
                     child: Form(
                       key: _form,
                       child: Column(
@@ -229,12 +172,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                       Icon(Icons.arrow_forward_rounded, size: 19),
                                     ],
                                   ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: _configurarServidor,
-                            icon: const Icon(Icons.tune_rounded, size: 18),
-                            label: const Text('Configurar servidor'),
                           ),
                         ],
                       ),
