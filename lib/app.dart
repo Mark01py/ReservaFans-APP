@@ -38,7 +38,9 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
   Widget build(BuildContext context) {
     const azul = Color(0xFF2457A7);
     const azulEscuro = Color(0xFF173B70);
-    const destaque = Color(0xFFF2A93B);
+    const vermelho = Color(0xFFC62838);
+    const vermelhoEscuro = Color(0xFF98202D);
+    const fundo = Color(0xFFF3F6FC);
 
     final esquema = ColorScheme.fromSeed(
       seedColor: azul,
@@ -46,8 +48,11 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
     ).copyWith(
       primary: azul,
       onPrimary: Colors.white,
-      secondary: destaque,
-      onSecondary: const Color(0xFF382400),
+      secondary: vermelho,
+      onSecondary: Colors.white,
+      tertiary: azulEscuro,
+      error: vermelho,
+      onError: Colors.white,
       surface: Colors.white,
     );
 
@@ -58,7 +63,7 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: esquema,
-        scaffoldBackgroundColor: const Color(0xFFF4F7FC),
+        scaffoldBackgroundColor: fundo,
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: azulEscuro,
@@ -73,13 +78,22 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
         ),
         cardTheme: CardThemeData(
           color: Colors.white,
-          elevation: 1,
-          shadowColor: const Color(0xFF173B70).withValues(alpha: 0.07),
+          elevation: 2,
+          shadowColor: azulEscuro.withValues(alpha: 0.09),
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFFE7EDF6)),
+            side: const BorderSide(color: Color(0xFFE1E8F4)),
           ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFFEAF0FA),
+          selectedColor: azul,
+          secondarySelectedColor: vermelho,
+          labelStyle: const TextStyle(color: azulEscuro, fontWeight: FontWeight.w600),
+          secondaryLabelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          side: BorderSide.none,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -99,7 +113,11 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFB3261E)),
+            borderSide: const BorderSide(color: vermelho, width: 1.5),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: vermelho, width: 1.8),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -114,12 +132,29 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, 48),
+            foregroundColor: azul,
+            side: const BorderSide(color: azul, width: 1.2),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: vermelhoEscuro),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(foregroundColor: azul),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: vermelho,
+          foregroundColor: Colors.white,
+          elevation: 3,
+        ),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: azul,
+          linearTrackColor: Color(0xFFDCE6F5),
+        ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.white,
-          indicatorColor: azul.withValues(alpha: 0.12),
+          indicatorColor: azul.withValues(alpha: 0.14),
           elevation: 8,
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             final selecionado = states.contains(WidgetState.selected);
@@ -129,8 +164,19 @@ class _ReservaFansAppState extends State<ReservaFansApp> {
               color: selecionado ? azul : const Color(0xFF68758A),
             );
           }),
+          iconTheme: WidgetStateProperty.resolveWith((states) {
+            final selecionado = states.contains(WidgetState.selected);
+            return IconThemeData(color: selecionado ? azul : const Color(0xFF718096));
+          }),
         ),
-        dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5)),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: azulEscuro,
+          contentTextStyle: const TextStyle(color: Colors.white),
+          actionTextColor: Colors.white,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFE1E8F4)),
       ),
       home: ListenableBuilder(
         listenable: widget.auth,
