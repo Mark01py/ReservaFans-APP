@@ -47,8 +47,6 @@ void main() {
       expect(find.byKey(const ValueKey('home_shell')), findsOneWidget);
       expect(find.text('Catálogo'), findsOneWidget);
     },
-    skip: email.isEmpty || senha.isEmpty
-        ? 'Informe RESERVAFANS_TEST_EMAIL e RESERVAFANS_TEST_PASSWORD por --dart-define.'
-        : false,
+    skip: email.isEmpty || senha.isEmpty,
   );
 }
