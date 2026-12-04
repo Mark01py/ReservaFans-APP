@@ -20,6 +20,12 @@ void main() {
       final auth = AuthState();
       await auth.init();
 
+      // Garante que o teste sempre comece pela tela de login, mesmo que
+      // exista uma sessao anterior salva no dispositivo de avaliacao.
+      if (auth.logado) {
+        await auth.logout();
+      }
+
       await tester.pumpWidget(ReservaFansApp(auth: auth));
 
       expect(find.text('Acesse sua conta'), findsOneWidget);
