@@ -156,6 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 22),
                           FilledButton(
+                            key: const ValueKey('login_submit'),
                             onPressed: _entrando ? null : _entrar,
                             child: _entrando
                                 ? const SizedBox(
