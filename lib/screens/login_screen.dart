@@ -127,6 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 12),
                           ],
                           TextFormField(
+                            key: const ValueKey('login_email'),
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
