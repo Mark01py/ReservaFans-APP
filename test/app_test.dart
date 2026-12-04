@@ -6,32 +6,75 @@ import 'package:reservafans_app/utils/formatters.dart';
 import 'package:reservafans_app/utils/validators.dart';
 
 void main() {
-  group('Validators', () {
+  group('Regra de negocio: quantidade de recursos', () {
+    test('cenario valido: aceita quantidade inteira positiva', () {
+      expect(Validators.inteiroNaoNegativo('3'), isNull);
+    });
+
+    test('cenario limite: aceita quantidade zero', () {
+      expect(Validators.inteiroNaoNegativo('0'), isNull);
+    });
+
+    test('cenario invalido: rejeita numero negativo e texto', () {
+      expect(Validators.inteiroNaoNegativo('-1'), isNotNull);
+      expect(Validators.inteiroNaoNegativo('x'), isNotNull);
+    });
+  });
+
+  group('Regra de negocio: horario permitido para reservas', () {
+    test('cenario valido: aceita horario dentro do periodo', () {
+      expect(
+        Validators.horarioAula(const TimeOfDay(hour: 20, minute: 0)),
+        isNull,
+      );
+    });
+
+    test('cenario limite: aceita os horarios inicial e final', () {
+      expect(
+        Validators.horarioAula(const TimeOfDay(hour: 18, minute: 50)),
+        isNull,
+      );
+      expect(
+        Validators.horarioAula(const TimeOfDay(hour: 22, minute: 25)),
+        isNull,
+      );
+    });
+
+    test('cenario invalido: rejeita horarios fora do periodo e valor nulo', () {
+      expect(
+        Validators.horarioAula(const TimeOfDay(hour: 18, minute: 49)),
+        isNotNull,
+      );
+      expect(
+        Validators.horarioAula(const TimeOfDay(hour: 22, minute: 26)),
+        isNotNull,
+      );
+      expect(Validators.horarioAula(null), isNotNull);
+    });
+  });
+
+  group('Outras validacoes', () {
     test('e-mail', () {
       expect(Validators.email(''), isNotNull);
       expect(Validators.email('abc'), isNotNull);
       expect(Validators.email('prof@fans.edu.br'), isNull);
     });
 
-    test('quantidade', () {
-      expect(Validators.inteiroNaoNegativo('3'), isNull);
-      expect(Validators.inteiroNaoNegativo('-1'), isNotNull);
-      expect(Validators.inteiroNaoNegativo('x'), isNotNull);
-    });
-
-    test('horario de aula 18:50-22:25', () {
-      expect(Validators.horarioAula(const TimeOfDay(hour: 18, minute: 50)), isNull);
-      expect(Validators.horarioAula(const TimeOfDay(hour: 22, minute: 25)), isNull);
-      expect(Validators.horarioAula(const TimeOfDay(hour: 18, minute: 49)), isNotNull);
-      expect(Validators.horarioAula(const TimeOfDay(hour: 22, minute: 26)), isNotNull);
-      expect(Validators.horarioAula(null), isNotNull);
+    test('quantidade obrigatoria', () {
+      expect(Validators.inteiroNaoNegativo(''), isNotNull);
+      expect(Validators.inteiroNaoNegativo('   '), isNotNull);
     });
   });
 
   group('Formatadores', () {
     test('ISO com offset de Brasilia', () {
-      expect(isoBrasilia(DateTime(2026, 11, 2), const TimeOfDay(hour: 18, minute: 50)),
-          '2026-11-02T18:50:00-03:00');
+      expect(
+        isoBrasilia(
+          DateTime(2026, 11, 2),
+          const TimeOfDay(hour: 18, minute: 50),
+        ),
+        '2026-11-02T18:50:00-03:00',
+      );
     });
   });
 

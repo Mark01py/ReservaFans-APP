@@ -54,6 +54,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final u = widget.auth.usuario!;
     return Scaffold(
+      key: const ValueKey('home_shell'),
       appBar: AppBar(
         titleSpacing: 20,
         title: Row(

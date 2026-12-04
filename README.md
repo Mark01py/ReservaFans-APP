@@ -115,6 +115,28 @@ As senhas devem ser fornecidas separadamente aos responsáveis pela avaliação.
 11. Verificar o recebimento da notificação local.
 12. Realizar logout e confirmar o retorno à tela de login.
 
+## Testes automatizados
+
+A estratégia, os cenários unitários e o teste de integração estão documentados em [docs/TESTES.md](docs/TESTES.md).
+
+Para executar os testes unitários:
+
+```bash
+flutter test
+```
+
+Para executar o teste de integração do login em um dispositivo Android ou emulador, informe uma conta de avaliação da API por parâmetros de execução:
+
+```bash
+flutter test integration_test/login_flow_test.dart -d ID_DO_DISPOSITIVO --dart-define=RESERVAFANS_TEST_EMAIL=EMAIL_DA_CONTA_DE_TESTE --dart-define=RESERVAFANS_TEST_PASSWORD=SENHA_DA_CONTA_DE_TESTE
+```
+
+Não inclua senhas no código-fonte ou no repositório. O teste de integração requer conexão com a API e credenciais válidas fornecidas separadamente.
+
+## Documentação da API
+
+Os principais endpoints, métodos HTTP e regras de autenticação estão descritos em [docs/API.md](docs/API.md).
+
 ## Como executar o projeto
 
 ### 1. Requisitos
@@ -160,9 +182,7 @@ flutter test
 
 ## Configuração do servidor
 
-Por padrão, o aplicativo utiliza a API de produção hospedada na Railway.
-
-A tela de login disponibiliza a opção **Configurar servidor**, permitindo informar outro endereço de API quando necessário, como em ambientes locais de desenvolvimento.
+Por padrão, o aplicativo utiliza a API de produção hospedada na Railway, configurada em `lib/config/api_config.dart`. Para desenvolvimento local, o endereço pode ser ajustado nessa configuração antes da execução.
 
 ## Gerar o APK
 

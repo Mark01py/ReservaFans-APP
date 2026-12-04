@@ -127,6 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 12),
                           ],
                           TextFormField(
+                            key: const ValueKey('login_email'),
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
@@ -138,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
+                            key: const ValueKey('login_password'),
                             controller: _senha,
                             obscureText: _ocultar,
                             decoration: InputDecoration(
@@ -154,6 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 22),
                           FilledButton(
+                            key: const ValueKey('login_submit'),
                             onPressed: _entrando ? null : _entrar,
                             child: _entrando
                                 ? const SizedBox(
