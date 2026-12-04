@@ -139,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
+                            key: const ValueKey('login_password'),
                             controller: _senha,
                             obscureText: _ocultar,
                             decoration: InputDecoration(
